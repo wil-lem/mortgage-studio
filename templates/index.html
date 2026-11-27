@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mortgage Studio | ING linear mortgage</title>
+  <link rel="stylesheet" href="{{ asset('style.css') }}">
+  <script src="{{ asset('app.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar"><a href="/" class="brand"><span class="brand-icon">M</span> Mortgage Studio</a><span class="tag">Independent calculator · ING rates</span></header>
+  <main>
+    <section class="intro"><p class="eyebrow">YOUR NEXT HOME, IN NUMBERS</p><h1>A clearer view of<br>your mortgage.</h1><p>Explore live ING rates and see how a linear mortgage<br class="desktop"> reduces your balance, month by month.</p><a class="source" href="https://www.ing.nl/particulier/hypotheek/actuele-hypotheekrente" target="_blank" rel="noopener noreferrer">View the official ING rate page ↗</a></section>
+    <section class="panel financing-inputs">
+      <div class="section-heading"><h2>Current linear mortgage</h2><span class="pill">Your fixed rate</span></div>
+      <form id="existing-form">
+        <div class="financing-fields">
+          <div><label for="existing-start">Original start date</label><input id="existing-start" type="date" required></div>
+          <div><label for="existing-rate">Fixed annual interest rate (%)</label><input id="existing-rate" type="number" min="0" max="100" step="0.001" placeholder="e.g. 2.5" required></div>
+          <div><label for="existing-amount">Outstanding balance today (€)</label><input id="existing-amount" type="number" min="0.01" step="0.01" placeholder="e.g. 150000" required></div>
+          <div><label for="existing-term">Original total term (looptijd)</label><select id="existing-term">{% for year in range(1, 41) %}<option value="{{ year }}" {% if year == 30 %}selected{% endif %}>{{ year }} {{ 'year' if year == 1 else 'years' }}</option>{% endfor %}</select></div>
+        </div>
+        <p class="hint">The original term starts on the start date, not today. This mortgage is always included and carried over, subject to lender approval. All results update automatically as you edit.</p>
+      </form>
+    </section>
+    <section class="panel financing-inputs">
+      <div class="section-heading"><h2>Plan your move</h2><span class="pill">Purchase &amp; sale</span></div>
+      <form id="financing-form">
+        <div class="financing-fields">
+          <div><label for="purchase-price">New home purchase price (€)</label><input id="purchase-price" type="number" min="0.01" max="1000000000" step="0.01" value="800000" required></div>
+          <div><label for="energy-label">New house energy label</label><select id="energy-label" name="energy_label">{% for value, label in energy_labels.items() %}<option value="{{ value }}" {% if value == 'EnergyLabel_A' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div><label for="property-value">New house property market value (€)</label><input id="property-value" type="number" min="0.01" max="1000000000" step="0.01" value="800000" required></div>
+          <div><label for="sale-price">Current home expected selling price (€)</label><input id="sale-price" type="number" min="0" max="1000000000" step="0.01" placeholder="Enter expected selling price" required></div>
+          <div><label for="selling-costs">Selling costs (€)</label><input id="selling-costs" type="number" min="0" max="1000000000" step="0.01" value="0" required></div>
+          <div><label for="own-savings">Own savings towards the purchase (€)</label><input id="own-savings" type="number" min="0" max="1000000000" step="0.01" value="0" required></div>
+          <div><label for="bridge-rate">Bridging loan annual interest (%)</label><input id="bridge-rate" type="number" min="0" max="100" step="0.001" value="5.02" required></div>
+          <div><label for="bridge-months">Bridging duration (months)</label><input id="bridge-months" type="number" min="1" max="120" step="1" value="3" required></div>
+        </div>
+        <details><summary>Edit purchase and mortgage fees</summary><p class="hint">Transfer tax is 2% of the purchase price. Fixed fees below are copied from your example; they remain included even if no bridging loan is needed, unless you edit them.</p><div class="financing-fields">{% for key, (label, amount) in financing_fees.items() %}<div><label for="fee-{{ key }}">{{ label }} (€)</label><input id="fee-{{ key }}" data-fee="{{ key }}" type="number" min="0" max="1000000000" step="0.01" value="{{ amount }}" required></div>{% endfor %}</div></details>
+      </form>
+      <p class="hint">The outstanding balance entered once above is used for all calculations. Estimated bridging limit: 90% of expected selling price, less mortgage balance and selling costs.</p>
+    </section>
+    <section class="panel financing-inputs">
+      <div class="section-heading"><h2>New mortgage terms and tax estimate</h2></div>
+      <form id="mortgage-form">
+        <div class="financing-fields">
+          <div><label for="term-years">Mortgage term</label><select id="term-years">{% for year in range(1, 41) %}<option value="{{ year }}" {% if year == 30 %}selected{% endif %}>{{ year }} years</option>{% endfor %}</select></div>
+          <div><label for="fixed-months">Fixed-rate period</label><select id="fixed-months" disabled><option value="">Loading rates…</option></select></div>
+        </div>
+      </form>
+      <form id="tax-form">
+        <div class="financing-fields">
+          <div><label for="deduction-years">Remaining deduction years (both mortgages)</label><input id="deduction-years" type="number" min="0" max="30" step="1" value="30" required></div>
+          <div><label for="woz-value">New house WOZ value (€)</label><input id="woz-value" type="number" min="0.01" max="1000000000" step="0.01" placeholder="Enter WOZ value" required></div>
+          <div><label for="forfait-percent">Estimated eigenwoningforfait (%)</label><input id="forfait-percent" type="number" min="0" max="10" step="0.001" value="0.35" required></div>
+        </div>
+        <p class="hint">One deduction period applies to both loans from now. 2 years means 24 monthly payments with interest deduction, then none. The default 0.35% forfait is a standard estimate, not a full statutory WOZ-band calculation: adjust it to the applicable effective percentage for low-value or expensive homes. WOZ is separate from purchase price and market value.</p>
+      </form>
+      <p id="draft-status" class="hint" role="status">Form entries are remembered in this browser. Clear this site's browser data to forget them.</p>
+    </section>
+    <section class="panel financing-output" id="financing-overview">
+      <div class="section-heading"><h2>Financing structure</h2><span class="pill">Estimate</span></div>
+      <p id="financing-status" class="hint" role="status" aria-live="polite"></p>
+      <div id="financing-error" class="error" role="alert" hidden></div>
+      <div id="financing-breakdown"></div>
+      <p class="note">The bridging loan is temporary funding, not extra equity: it is repaid from sale proceeds and is never counted together with those proceeds in the same structure. The 90% estimate is not an ING lending offer. Bridging interest assumes the full amount used stays outstanding for the entered number of months, with interest paid monthly, no compounding or principal repayment. The interest is a separate cash expense, not added to the financed mortgage or the after-sale monthly total. Excludes overlapping old/new mortgage payments and fees you haven't entered. Transfer-tax exemptions and tax deductibility / Box 1 status are not assessed. A partial carry-over requires lender confirmation of the revised repayment schedule.</p>
+    </section>
+    <div class="workspace">
+      <section class="panel inputs">
+        <div class="section-heading"><span class="step">01</span><h2>Your mortgage</h2></div>
+          <div class="locked"><div><span class="field-caption">Repayment type</span><strong>Lineair / Linear</strong></div><span class="pill">Auto-selected</span></div>
+          <p class="hint">Automatically calculated from the after-sale financing structure. The selected energy label and total secured mortgage determine the ING rate.</p>
+          <p class="hint">Includes Active ING payment account discount (0.25%). Uses LTV rates; NHG eligibility is not assumed.</p>
+          <hr>
+          <div class="summary-row"><span>New mortgage after sale</span><strong id="derived-principal">—</strong></div>
+          <div class="summary-row"><span>Total mortgage for ING LTV</span><strong id="derived-total">—</strong></div>
+      </section>
+      <div class="results-column">
+        <div id="status" class="status" role="status" aria-live="polite">Fetching current rates from ING. This can take up to a minute…</div>
+        <div id="error" class="error" role="alert" hidden></div>
+        <section class="panel" id="combined-overview">
+          <div class="section-heading"><h2>Both mortgages together</h2><span class="pill">After sale · Gross</span></div>
+          <p id="combined-status" class="hint" role="status" aria-live="polite">Complete your mortgage and home details to see the combined monthly cost.</p>
+          <div class="hero-number"><span>Total monthly payment</span><strong id="combined-payment">—</strong><small>Carried-over fixed-rate mortgage + new ING mortgage</small></div>
+          <div class="metrics"><div><span>Total interest (rente)</span><strong id="combined-interest">—</strong></div><div><span>Total pay-off (aflossing)</span><strong id="combined-principal">—</strong></div><div><span>Total mortgage balance</span><strong id="combined-balance">—</strong></div></div>
+          <div class="summary-row"><span>Carried-over mortgage monthly payment</span><strong id="combined-existing">—</strong></div>
+          <div class="summary-row"><span>New mortgage monthly payment</span><strong id="combined-new">—</strong></div>
+          <p class="note">Adds the next payment of the carried-over mortgage to the first new-mortgage payment, excluding bridging and overlap costs. A mortgage repaid on sale is not added. Partial carry-over estimates scale the old interest and pay-off to the retained balance; the lender must confirm a revised repayment schedule. Totals sum displayed amounts rounded to cents, so a one-cent difference between total payment and interest plus pay-off is possible.</p>
+        </section>
+        <section class="panel" id="tax-overview">
+          <div class="section-heading"><h2>Estimated net monthly payment</h2><span class="pill">Both mortgages</span></div>
+          <p class="hint">2026 · 2e schijf · 37.56%</p>
+          <p id="tax-status" class="hint" role="status" aria-live="polite">Complete the WOZ and mortgage details to estimate tax relief.</p>
+          <div id="tax-error" class="error" role="alert" hidden></div>
+          <div class="hero-number"><span>Monthly payment after estimated tax effect</span><strong id="tax-net-payment">—</strong><small>Interest + pay-off − interest relief + net forfait tax</small></div>
+          <h3>How does the purchase price affect my payment?</h3>
+          <p class="hint">The line connects first-month net payment estimates for both mortgages after sale, from up to 15% below to 35% above your entered price. Only the basic purchase price (before costs) varies. Market value and WOZ stay as entered.</p>
+          <p id="price-status" class="hint" role="status"></p>
+          <svg id="price-chart" viewBox="0 0 620 245" width="100%" role="img" aria-label="Estimated net monthly payment by basic purchase price" hidden></svg>
+          <details id="price-values" hidden><summary>Show exact prices and monthly payments</summary><table><thead><tr><th>Basic purchase price</th><th>Net monthly payment</th></tr></thead><tbody></tbody></table></details>
+          <div class="metrics"><div><span>Interest tax relief</span><strong id="tax-interest-relief">—</strong></div><div><span>Net tax benefit</span><strong id="tax-benefit">—</strong></div><div><span>Net interest cost</span><strong id="tax-net-interest">—</strong></div></div>
+          <div class="summary-row"><span>Annual estimated eigenwoningforfait</span><strong id="tax-forfait">—</strong></div>
+          <div class="summary-row"><span>Monthly net forfait tax (after Hillen)</span><strong id="tax-forfait-tax">—</strong></div>
+          <div class="summary-row"><span>Last deductible month's net payment</span><strong id="tax-last-deductible">—</strong></div>
+          <div class="summary-row"><span>First month's net payment after deduction ends</span><strong id="tax-after-deduction">—</strong></div>
+          <details><summary>Show net-payment projection and deduction expiry</summary><div class="table-scroll schedule"><table id="tax-table"><thead><tr><th>Month</th><th>Deduction</th><th>Gross payment</th><th>Interest relief</th><th>Forfait tax</th><th>Net payment</th></tr></thead><tbody></tbody></table></div></details>
+          <p class="note">Illustrative after-sale estimate, not a tax return or guaranteed refund. Assumes non-AOW income and all deductions remain within the second bracket, eligible owner-occupied linear mortgages, and no effect on tax credits or partner allocation. Uses 2026 rules unchanged for every projected month: 37.56% and 71.867% Hillen relief on positive forfait minus deductible interest. After deduction expires, forfait can still cause tax. Assumes continued Box 1 treatment; actual expiry/Box 3 rules may differ. Forfait applies once to the whole home, not once per loan. No deduction for pay-off. Bridging interest, one-time deductible fees, moving-year proration and future legislation are excluded. Projection ends at the new loan's fixed period; the current entered rate is assumed unchanged. Independent rounding may differ a cent from the gross combined panel.</p>
+          <p class="hint"><a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen" target="_blank" rel="noopener noreferrer">Belastingdienst: tax rates</a> · <a href="https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/woning/eigenwoningforfait/geen_of_een_kleine_eigenwoningschuld/geen_of_een_kleine_eigenwoningschuld" target="_blank" rel="noopener noreferrer">Wet Hillen</a></p>
+        </section>
+        <section class="panel" id="existing-overview">
+          <div class="section-heading"><h2>Mortgage from previous house</h2><span class="pill">Fixed rate · Linear</span></div>
+          <p id="existing-status" class="hint" role="status" aria-live="polite">Enter your existing mortgage details to calculate its separate monthly payment.</p>
+          <div id="existing-error" class="error" role="alert" hidden></div>
+          <div class="hero-number"><span>Existing mortgage monthly payment</span><strong id="existing-payment">—</strong><small>Separate from the new ING mortgage · Gross amount</small></div>
+          <div class="metrics"><div><span>Interest (rente)</span><strong id="existing-interest">—</strong></div><div><span>Pay-off (aflossing)</span><strong id="existing-principal">—</strong></div><div><span>Your fixed rate</span><strong id="existing-annual-rate">—</strong></div></div>
+          <div class="summary-row"><span>Remaining repayment months</span><strong id="existing-months">—</strong></div>
+          <div class="summary-row"><span>Mortgage end date</span><strong id="existing-end">—</strong></div>
+          <p class="note">Estimate for the next monthly payment: interest is today's balance × your annual rate ÷ 12; pay-off is today's balance ÷ remaining months. Monthly payments fall as interest decreases. Payments are assumed due on monthly anniversaries of the start date (clamped to month-end when needed), with payments due through today already made. No daily interest adjustment or arrears. Uses your entered rate, not today's ING rates; transferring that rate requires lender approval. Extra repayments may change your contractual pay-off amount.</p>
+        </section>
+        <section class="panel overview">
+          <div class="section-heading"><span class="step">02</span><h2>New mortgage monthly outlook</h2><span class="pill">After sale · Gross</span></div>
+          <div class="hero-number"><span>First monthly payment</span><strong id="first-payment">—</strong><small>Principal + interest, before tax benefits</small></div>
+          <div class="metrics"><div><span>Annual interest</span><strong id="annual-rate">—</strong></div><div><span>Monthly repayment</span><strong id="monthly-principal">—</strong></div><div><span>Loan-to-value</span><strong id="ltv">—</strong></div></div>
+          <div class="chart-heading"><h3>A payment that decreases over time</h3><span id="chart-period">During your fixed-rate period</span></div>
+          <svg id="payment-chart" viewBox="0 0 600 140" role="img" aria-label="Monthly payment during the fixed-rate period"><text x="300" y="75" text-anchor="middle">Calculate to see your payment outlook</text></svg>
+          <div class="chart-labels"><span>Month 1</span><span id="chart-end">—</span></div>
+          <div class="summary-row"><span>Interest during the fixed period</span><strong id="total-interest">—</strong></div>
+          <div class="summary-row"><span>Balance at the end of this period</span><strong id="remaining-balance">—</strong></div>
+          <p class="note">Linear repayment means a constant principal payment and declining interest. Payments after the fixed-rate period are not projected: future rates are unknown. Excludes fees, insurance and tax benefits. NHG eligibility and lending limits are not assessed.</p>
+        </section>
+        <section class="panel rate-panel">
+          <div class="section-heading"><span class="step">03</span><h2>Live rate explorer</h2></div>
+          <p class="hint" id="rate-context">Linear mortgage · Energy label A</p>
+          <div class="table-scroll"><table id="rate-table"><thead></thead><tbody></tbody></table></div>
+          <p class="rate-footnote" id="rate-footnote">No rates loaded yet.</p>
+        </section>
+        <section class="panel" id="schedule-section" hidden>
+          <div class="section-heading"><h2>Monthly breakdown</h2></div>
+          <details><summary>Show the fixed-period repayment schedule</summary><div class="table-scroll schedule"><table id="schedule-table"><thead><tr><th>Month</th><th>Principal</th><th>Interest</th><th>Total</th><th>Balance</th></tr></thead><tbody></tbody></table></div></details>
+        </section>
+      </div>
+    </div>
+    <footer>Built for clarity, not financial advice. Always confirm the rate and conditions with ING.<span>Mortgage Studio</span></footer>
+  </main>
+</body>
+</html>
