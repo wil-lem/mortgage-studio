@@ -161,12 +161,28 @@ price 30% of the way across the plot; expand the table for exact amounts.
 After deduction ends, interest relief is zero but forfait can still create a
 tax charge under the assumed continued Box 1 treatment. Actual expiry and Box 3
 classification may differ. Pay-off is never deductible. The panel shows net
-payment, net interest, relief, forfait and a monthly net-payment projection.
-The last deductible month and first month after expiry are shown only when
-within the known-rate projection. Projection ends at the new loan's fixed
-period (or term if shorter). Without new borrowing it uses the old remaining
-term, assuming the entered old fixed rate persists. Repaid loan portions stop
-contributing interest/pay-off.
+payment, net interest, relief, forfait and a monthly net-payment projection
+through the longer outstanding mortgage term. The milestone table shows each
+calendar year switch, each applicable fixed-rate expiry, deduction expiry,
+and the first mortgage payoff, together with the combined net payment after
+the change. Coincident events are listed separately with the same payment.
+
+The projection starts in the current calendar month in Amsterdam. Dates denote
+the **first day of the month in which the change takes effect**, rather than
+contractual payment or maturity dates. For example, 12 remaining payments
+mean a payoff takes effect in the thirteenth projected month. Year-switch
+payments are the January estimates; the tax rules and WOZ remain fixed, so
+no annual tax adjustment is predicted. After the last payoff, the displayed
+net amount can still include the assumed forfait tax.
+
+Enter an estimated renewal rate for the new mortgage and, optionally, the
+months remaining on the current mortgage's fixed rate and its renewal rate.
+If a renewal rate is blank, the previous rate is assumed to continue. If the
+current mortgage's remaining fixed period is unknown, its entered rate is
+assumed unchanged and no fixed-rate expiry is shown for it. Each renewal rate
+is held constant for the remaining term; no later renewals are predicted.
+These are scenarios, not rate forecasts or lender offers. Repaid loan portions
+stop contributing interest/pay-off.
 
 **This is an illustrative tax estimate, not a tax return.** It assumes the whole
 home and both eligible debts belong to one tax situation, all relevant income

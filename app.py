@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from flask import Flask, jsonify, render_template, request, url_for
 
@@ -98,6 +100,11 @@ def tax_estimate():
     data = request.get_json()
     if not isinstance(data, dict):
         raise ValueError("Enter valid tax estimate details.")
+    if "project_full_term" in data:
+        if not isinstance(data["project_full_term"], bool):
+            raise ValueError("Select a valid projection option.")
+        if data["project_full_term"]:
+            data["projection_start"] = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
     return jsonify(result=calculate_tax(data))
 
 

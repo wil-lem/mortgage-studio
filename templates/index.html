@@ -19,6 +19,8 @@
           <div><label for="existing-rate">Fixed annual interest rate (%)</label><input id="existing-rate" type="number" min="0" max="100" step="0.001" placeholder="e.g. 2.5" required></div>
           <div><label for="existing-amount">Outstanding balance today (€)</label><input id="existing-amount" type="number" min="0.01" step="0.01" placeholder="e.g. 150000" required></div>
           <div><label for="existing-term">Original total term (looptijd)</label><select id="existing-term">{% for year in range(1, 41) %}<option value="{{ year }}" {% if year == 30 %}selected{% endif %}>{{ year }} {{ 'year' if year == 1 else 'years' }}</option>{% endfor %}</select></div>
+          <div><label for="existing-fixed-remaining">Months left at current fixed rate (optional)</label><input id="existing-fixed-remaining" type="number" min="1" max="480" step="1" placeholder="Unknown"></div>
+          <div><label for="existing-renewal-rate">Rate after current fixed period (%)</label><input id="existing-renewal-rate" type="number" min="0" max="100" step="0.001" placeholder="Same as current rate"></div>
         </div>
         <p class="hint">The original term starts on the start date, not today. This mortgage is always included and carried over, subject to lender approval. All results update automatically as you edit.</p>
       </form>
@@ -46,6 +48,7 @@
         <div class="financing-fields">
           <div><label for="term-years">Mortgage term</label><select id="term-years">{% for year in range(1, 41) %}<option value="{{ year }}" {% if year == 30 %}selected{% endif %}>{{ year }} years</option>{% endfor %}</select></div>
           <div><label for="fixed-months">Fixed-rate period</label><select id="fixed-months" disabled><option value="">Loading rates…</option></select></div>
+          <div><label for="new-renewal-rate">Rate after new fixed period (%)</label><input id="new-renewal-rate" type="number" min="0" max="100" step="0.001" placeholder="Same as initial rate"></div>
         </div>
       </form>
       <form id="tax-form">
@@ -54,7 +57,7 @@
           <div><label for="woz-value">New house WOZ value (€)</label><input id="woz-value" type="number" min="0.01" max="1000000000" step="0.01" placeholder="Enter WOZ value" required></div>
           <div><label for="forfait-percent">Estimated eigenwoningforfait (%)</label><input id="forfait-percent" type="number" min="0" max="10" step="0.001" value="0.35" required></div>
         </div>
-        <p class="hint">One deduction period applies to both loans from now. 2 years means 24 monthly payments with interest deduction, then none. The default 0.35% forfait is a standard estimate, not a full statutory WOZ-band calculation: adjust it to the applicable effective percentage for low-value or expensive homes. WOZ is separate from purchase price and market value.</p>
+        <p class="hint">One deduction period applies to both loans from now. 2 years means 24 monthly payments with interest deduction, then none. Renewal rates are estimates, not offers; if blank, the previous rate is assumed to continue. Enter months left on the current fixed rate to project its renewal. The default 0.35% forfait is a standard estimate, not a full statutory WOZ-band calculation: adjust it to the applicable effective percentage for low-value or expensive homes. WOZ is separate from purchase price and market value.</p>
       </form>
       <p id="draft-status" class="hint" role="status">Form entries are remembered in this browser. Clear this site's browser data to forget them.</p>
     </section>
@@ -103,8 +106,12 @@
           <div class="summary-row"><span>Monthly net forfait tax (after Hillen)</span><strong id="tax-forfait-tax">—</strong></div>
           <div class="summary-row"><span>Last deductible month's net payment</span><strong id="tax-last-deductible">—</strong></div>
           <div class="summary-row"><span>First month's net payment after deduction ends</span><strong id="tax-after-deduction">—</strong></div>
+          <h3>Payment milestones</h3>
+          <p class="hint">Estimated net total in the month the change takes effect. Dates are month-based, not contractual payment dates.</p>
+          <p id="milestones-status" class="hint" role="status">Complete the mortgage and tax details to see milestones.</p>
+          <div class="table-scroll"><table id="milestones-table"><thead><tr><th>Effective month</th><th>Milestone</th><th>Net monthly payment</th></tr></thead><tbody></tbody></table></div>
           <details><summary>Show net-payment projection and deduction expiry</summary><div class="table-scroll schedule"><table id="tax-table"><thead><tr><th>Month</th><th>Deduction</th><th>Gross payment</th><th>Interest relief</th><th>Forfait tax</th><th>Net payment</th></tr></thead><tbody></tbody></table></div></details>
-          <p class="note">Illustrative after-sale estimate, not a tax return or guaranteed refund. Assumes non-AOW income and all deductions remain within the second bracket, eligible owner-occupied linear mortgages, and no effect on tax credits or partner allocation. Uses 2026 rules unchanged for every projected month: 37.56% and 71.867% Hillen relief on positive forfait minus deductible interest. After deduction expires, forfait can still cause tax. Assumes continued Box 1 treatment; actual expiry/Box 3 rules may differ. Forfait applies once to the whole home, not once per loan. No deduction for pay-off. Bridging interest, one-time deductible fees, moving-year proration and future legislation are excluded. Projection ends at the new loan's fixed period; the current entered rate is assumed unchanged. Independent rounding may differ a cent from the gross combined panel.</p>
+          <p class="note">Illustrative after-sale estimate, not a tax return or guaranteed refund. Assumes non-AOW income and all deductions remain within the second bracket, eligible owner-occupied linear mortgages, and no effect on tax credits or partner allocation. Uses 2026 rules unchanged for every projected month: 37.56% and 71.867% Hillen relief on positive forfait minus deductible interest. After deduction expires, forfait can still cause tax. Assumes continued Box 1 treatment; actual expiry/Box 3 rules may differ. Forfait applies once to the whole home, not once per loan. No deduction for pay-off. Bridging interest, one-time deductible fees, moving-year proration and future legislation are excluded. Projection starts this calendar month and assumes renewal rates stay unchanged thereafter; dates and payments are approximate. Independent rounding may differ a cent from the gross combined panel.</p>
           <p class="hint"><a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen" target="_blank" rel="noopener noreferrer">Belastingdienst: tax rates</a> · <a href="https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/woning/eigenwoningforfait/geen_of_een_kleine_eigenwoningschuld/geen_of_een_kleine_eigenwoningschuld" target="_blank" rel="noopener noreferrer">Wet Hillen</a></p>
         </section>
         <section class="panel" id="existing-overview">

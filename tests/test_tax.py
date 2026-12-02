@@ -113,6 +113,52 @@ class TaxTests(unittest.TestCase):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 calculate_tax(data)
 
+    def test_full_projection_milestones_and_renewal_rates(self):
+        data = inputs()
+        data.update(projection_start="2026-11-27", deduction_years=1)
+        data["old_loan"].update(balance=12000, months=12, fixed_months=6, renewal_rate=0)
+        data["new_loan"].update(balance=36000, months=36, fixed_months=12, renewal_rate=8)
+        result = calculate_tax(data)
+        self.assertEqual(result["covered_months"], 36)
+        self.assertEqual(result["projection_start"], "2026-11-01")
+        self.assertEqual(result["schedule"][5]["interest"], 127.67)
+        self.assertEqual(result["schedule"][6]["interest"], 110)
+        self.assertEqual(result["schedule"][12]["interest"], 160)
+        self.assertEqual(result["schedule"][12]["principal"], 1000)
+        events = {(event["date"], event["event"]): event["net_payment"] for event in result["milestones"]}
+        self.assertEqual(events[("2027-01-01", "New calendar year")], result["schedule"][2]["net_payment"])
+        self.assertEqual(events[("2027-05-01", "Current mortgage fixed-rate period ends")], result["schedule"][6]["net_payment"])
+        for label in ("New mortgage fixed-rate period ends", "Interest deduction ends", "Current mortgage paid off"):
+            self.assertEqual(events[("2027-11-01", label)], result["schedule"][12]["net_payment"])
+
+    def test_final_payoff_has_post_payoff_tax_and_no_renewal_event(self):
+        data = inputs()
+        data.update(projection_start="2026-01-01", deduction_years=1)
+        data["old_loan"].update(balance=12000, months=12, fixed_months=12)
+        data["new_loan"]["balance"] = 0
+        result = calculate_tax(data)
+        events = {(event["date"], event["event"]): event["net_payment"] for event in result["milestones"]}
+        self.assertEqual(events[("2027-01-01", "Current mortgage paid off")], 24.66)
+        self.assertEqual(events[("2027-01-01", "Interest deduction ends")], 24.66)
+        self.assertNotIn(("2027-01-01", "Current mortgage fixed-rate period ends"), events)
+
+    def test_full_projection_defaults_and_validation(self):
+        data = inputs()
+        data["projection_start"] = "2026-12-02"
+        result = calculate_tax(data)
+        self.assertEqual(result["covered_months"], 360)
+        self.assertEqual(result["schedule"][120]["interest"], 722.84)
+        for key, value in (("projection_start", "bad"), ("projection_start", None)):
+            invalid = inputs()
+            invalid[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                calculate_tax(invalid)
+        for rate in (-1, 101, float("inf")):
+            invalid = inputs()
+            invalid["new_loan"]["renewal_rate"] = rate
+            with self.subTest(rate=rate), self.assertRaises(ValueError):
+                calculate_tax(invalid)
+
 
 class TaxWebTests(unittest.TestCase):
     def setUp(self):
@@ -129,6 +175,14 @@ class TaxWebTests(unittest.TestCase):
             response = self.client.post("/api/tax", json=data)
             self.assertEqual(response.status_code, 400)
             self.assertIn("error", response.json)
+
+    def test_full_projection_endpoint(self):
+        response = self.client.post("/api/tax", json={**inputs(), "project_full_term": True})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["result"]["covered_months"], 360)
+        self.assertTrue(response.json["result"]["milestones"])
+        response = self.client.post("/api/tax", json={**inputs(), "project_full_term": "true"})
+        self.assertEqual(response.status_code, 400)
 
 
 if __name__ == "__main__":

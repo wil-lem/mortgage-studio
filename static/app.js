@@ -76,6 +76,8 @@ function clearResults() {
   ]) $(id).textContent = "—";
   for (const id of ["error", "existing-error", "financing-error", "tax-error"]) $(id).hidden = true;
   $("tax-table").querySelector("tbody").replaceChildren();
+  $("milestones-table").querySelector("tbody").replaceChildren();
+  $("milestones-status").textContent = "Complete the mortgage and tax details to see milestones.";
   $("tax-status").textContent = "Enter the new home's WOZ value and complete valid mortgage details to estimate net payment.";
   $("payment-chart").replaceChildren();
   $("price-chart").replaceChildren();
@@ -324,7 +326,7 @@ function renderPriceChart(points, base) {
 }
 
 async function updateTax(version, mortgage, query) {
-  if (!$("tax-form").checkValidity()) {
+  if (!$("tax-form").checkValidity() || !$("mortgage-form").checkValidity()) {
     $("tax-status").textContent = !$("woz-value").checkValidity()
       ? "Enter the new home's WOZ value above to calculate the net payment."
       : "Complete valid tax estimate inputs above to calculate the net payment.";
@@ -341,21 +343,42 @@ async function updateTax(version, mortgage, query) {
   }
   const oldMonths = existingResult ? existingResult.remaining_months : 1;
   const newMonths = Number($("term-years").value) * 12;
+  const oldFixed = $("existing-fixed-remaining").value;
+  const oldRenewal = $("existing-renewal-rate").value;
+  const newRenewal = $("new-renewal-rate").value;
+  if (scenario.carried_mortgage > 0 && oldRenewal !== "" && oldFixed === "") {
+    $("tax-status").textContent = "Enter the months left at the current fixed rate to use its renewal rate.";
+    return;
+  }
   try {
     const tax = {
       woz_value: Number($("woz-value").value),
       forfait_percent: Number($("forfait-percent").value),
       deduction_years: Number($("deduction-years").value),
-      old_loan: {balance: scenario.carried_mortgage, rate: existingResult ? existingResult.annual_rate : 0, months: oldMonths, fixed_months: oldMonths},
-      new_loan: {balance: scenario.new_mortgage, rate: currentResult ? currentResult.annual_rate : 0, months: newMonths, fixed_months: currentResult ? currentResult.covered_months : 1},
+      project_full_term: true,
+      old_loan: {balance: scenario.carried_mortgage, rate: existingResult ? existingResult.annual_rate : 0, months: oldMonths, fixed_months: oldFixed === "" ? oldMonths : Number(oldFixed),
+        ...(oldRenewal === "" ? {} : {renewal_rate: Number(oldRenewal)})},
+      new_loan: {balance: scenario.new_mortgage, rate: currentResult ? currentResult.annual_rate : 0, months: newMonths, fixed_months: currentResult ? currentResult.covered_months : 1,
+        ...(newRenewal === "" ? {} : {renewal_rate: Number(newRenewal)})},
     };
     const {result} = await api("/api/tax", tax);
     if (version !== revision) return;
     for (const [id, key] of [["tax-net-payment", "net_payment"], ["tax-interest-relief", "interest_relief"], ["tax-benefit", "tax_benefit"], ["tax-net-interest", "net_interest"], ["tax-forfait-tax", "forfait_tax"]]) $(id).textContent = money(result.first[key]);
     $("tax-forfait").textContent = money(result.annual_forfait);
     $("tax-last-deductible").textContent = result.last_deductible ? `Month ${result.last_deductible.month} · ${money(result.last_deductible.net_payment)}` : "Not in this projection";
-    $("tax-after-deduction").textContent = result.first_after_deduction ? `Month ${result.first_after_deduction.month} · ${money(result.first_after_deduction.net_payment)}` : "Beyond the known-rate projection";
+    $("tax-after-deduction").textContent = result.first_after_deduction ? `Month ${result.first_after_deduction.month} · ${money(result.first_after_deduction.net_payment)}` : "After the projection";
     $("tax-status").textContent = `2026 assumptions · ${result.deduction_months} deduction months for both mortgages · ${result.covered_months} months projected`;
+    const milestones = $("milestones-table").querySelector("tbody");
+    for (const entry of result.milestones) {
+      const row = document.createElement("tr");
+      cell(row, entry.date);
+      cell(row, entry.event);
+      cell(row, money(entry.net_payment));
+      milestones.append(row);
+    }
+    $("milestones-status").textContent = result.milestones.length
+      ? "Rates after renewal are estimates; blank renewal rates continue at the previous rate."
+      : "No milestones occur during the projected mortgage period.";
     const body = $("tax-table").querySelector("tbody");
     body.replaceChildren();
     for (const entry of result.schedule) {
